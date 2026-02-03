@@ -1,66 +1,60 @@
 package de.basti;
 
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collector;
 import java.util.stream.Collectors;
 
-import org.neo4j.driver.types.Path;
-import org.neo4j.driver.types.Path.Segment;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import de.basti.data.Path;
+import de.basti.query.Neo4JQueryHandler;
+import de.basti.query.Neo4jQueryBuilder;
+import de.basti.query.Neo4jQueryTemplate;
+
 @RestController
 @SpringBootApplication(scanBasePackageClasses = Main.class)
 public class Main {
+	
+	private static final Logger logger = LoggerFactory.getLogger(Neo4JQueryHandler.class);
 
 	@Autowired
-	private Neo4JHandler neo4jHandler;
+	private Neo4JQueryHandler neo4jHandler;
 	
 	public static void main(String... args) {
 		SpringApplication.run(Main.class, args);
 	}
 	
+	@RequestMapping("/aktie")
+	public String readAktie() {
+		Neo4jQueryTemplate template = Neo4jQueryBuilder.withQuery("MATCH (a:Aktie) return a;").build();
+		List<Aktie> aktienEntries = neo4jHandler.executeRead(template, (record) -> { return record.get("a").as(Aktie.class); });
+		return aktienEntries.stream().map(Aktie::toString).collect(Collectors.joining("<br/>"));
+	}
+	
+	@RequestMapping("/path") 
+	public String readPath() {
+		Neo4jQueryTemplate template = Neo4jQueryBuilder.withQuery("MATCH path=(:Aktie)-[:KNOWS]->(:Dummy) return path;").build();
+		List<Path> paths = neo4jHandler.executeReadPath(template, "path");
+		paths.forEach(path -> path.getSegments().forEach(seg -> {
+			Aktie aktie = seg.getStartNode().as(Aktie.class);
+			logger.info("Aktie: {}", aktie.toString());
+		}));
+		return ":)";
+	}
+	
 
-	@RequestMapping("/")
-	public String home() {
-		DataChangedResults perf = neo4jHandler.run(new Neo4jQueryTemplate("""
-            	CREATE (a:Person {name: $keoName})
-            	CREATE (b:Person {name: $bastiName})
-            	CREATE (a)-[:KNOWS]->(b)
-            """, Map.of("keoName", "Keo", "bastiName", "Basti")));
-		String result = String.format("%d Nodes created, %d Relationships created. Duration: %d milliseconds", perf.getNodesCreated(), perf.getRelationshipsCreated(), perf.getTimeTakenInMilliseconds());
-		return result;
+	@RequestMapping("/read")
+	public String read() {
+		Neo4jQueryTemplate template = Neo4jQueryBuilder.withQuery("MATCH (a:Person {name: $keo})-[:KNOWS]->(b:Person)-[:KNOWS]->(c:Person) return c;").withParameterMap(Map.of("keo", "Keo")).build();
+		List<Person> persons = neo4jHandler.executeRead(template, (record) -> { 
+			return record.get("c").as(Person.class);
+		});
+		return persons.stream().map(Person::name).collect(Collectors.joining(","));
 	}
-	
-	@RequestMapping("/query")
-	public String query() {
-		//List<Person> personsList = neo4jHandler.runWithResult(new Neo4jQueryTemplate("MATCH (a:Person)-[:KNOWS]->(b:Person) return a;"), t -> t.get("a").as(Person.class));
-		//String persons = String.format("Person amount: %d [%s]", personsList.size(), personsList.stream().map(p -> p.name()).collect(Collectors.joining(",")));
-		List<Path> pathLists = neo4jHandler.runWithPathResult(new Neo4jQueryTemplate("(a:Person)-[:KNOWS]->(b:Person)"));
-		String pathStr = "";
-		for(Path path : pathLists) {
-			Iterator<Segment> seg = path.iterator();
-			while(seg.hasNext()) {
-				Segment segment = seg.next();
-				System.out.println("Start(): " + segment.start().toString() + ", End: " + segment.end().toString());
-			}
-			String currentPath = String.format("[%s-[:KNOWS]->%s]<br/>", path.start().get("name"), path.end().get("name"));
-			System.out.println(currentPath);
-			pathStr += currentPath;
-		}
-		return pathStr;
-	}
-	
-	/*
-	DataChangedResults perf = handler.run("""
-            	CREATE (a:Person {name: $keoName})
-            	CREATE (b:Person {name: $bastiName})
-            	CREATE (a)-[:KNOWS]->(b)
-            """, Map.of("keoName", "Keo", "bastiName", "Basti"));
-	 */		
 }

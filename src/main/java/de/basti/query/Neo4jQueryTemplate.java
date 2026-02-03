@@ -1,4 +1,4 @@
-package de.basti;
+package de.basti.query;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -19,7 +19,7 @@ public class Neo4jQueryTemplate {
 	public Neo4jQueryTemplate(String query, Map<String, Object> queryParams) {
 		this.query = query;
 		this.queryParameter = queryParams;
-	}
+	}	
 
 	public String getQuery() {
 		return query;

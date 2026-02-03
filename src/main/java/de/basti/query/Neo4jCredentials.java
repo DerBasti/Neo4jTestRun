@@ -1,4 +1,4 @@
-package de.basti;
+package de.basti.query;
 
 public class Neo4jCredentials {
 	

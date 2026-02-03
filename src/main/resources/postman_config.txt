@@ -1,0 +1,8 @@
+Url: http://localhost:8080/csv
+Type: POST
+Body: form-data
+
+Key				Value
+file 				FILE
+creationQueryForRow		MERGE (:Aktie {name: row[0], datum: row[0], eroeffnung: (row[1]), hoch: (row[2]), tief: (row[3]), ende: (row[4]), volumen: row[5]})
+hasCsvHeaderRow			false
