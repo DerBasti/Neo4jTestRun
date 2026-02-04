@@ -2,11 +2,13 @@ package de.basti;
 
 import org.springframework.boot.SpringBootConfiguration;
 import org.springframework.context.annotation.Bean;
+import org.springframework.data.neo4j.repository.config.EnableNeo4jRepositories;
 
 import de.basti.query.Neo4JQueryHandler;
 import de.basti.query.Neo4jCredentials;
 
 @SpringBootConfiguration
+@EnableNeo4jRepositories(basePackages = "de.basti.repository")
 public class TestConfig {
 
 	@Bean

@@ -1,5 +1,9 @@
 package de.basti;
 
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -16,6 +20,7 @@ import de.basti.data.Path;
 import de.basti.query.Neo4JQueryHandler;
 import de.basti.query.Neo4jQueryBuilder;
 import de.basti.query.Neo4jQueryTemplate;
+import de.basti.repository.AktieRepository;
 
 @RestController
 @SpringBootApplication(scanBasePackageClasses = Main.class)
@@ -25,6 +30,9 @@ public class Main {
 
 	@Autowired
 	private Neo4JQueryHandler neo4jHandler;
+	
+	@Autowired
+	private AktieRepository aktieRepository;
 	
 	public static void main(String... args) {
 		SpringApplication.run(Main.class, args);
@@ -37,6 +45,13 @@ public class Main {
 		return aktienEntries.stream().map(Aktie::toString).collect(Collectors.joining("<br/>"));
 	}
 	
+	@RequestMapping("/suche")
+	public String suche() throws ParseException {
+		var format = new SimpleDateFormat("dd.MM.yyyy");
+		var monoAktie = aktieRepository.findByDatumBetween(format.parse("01.12.2020"), format.parse("30.12.2020"));
+		return "";
+	}
+	
 	@RequestMapping("/path") 
 	public String readPath() {
 		Neo4jQueryTemplate template = Neo4jQueryBuilder.withQuery("MATCH path=(:Aktie)-[:KNOWS]->(:Dummy) return path;").build();
@@ -46,15 +61,5 @@ public class Main {
 			logger.info("Aktie: {}", aktie.toString());
 		}));
 		return ":)";
-	}
-	
-
-	@RequestMapping("/read")
-	public String read() {
-		Neo4jQueryTemplate template = Neo4jQueryBuilder.withQuery("MATCH (a:Person {name: $keo})-[:KNOWS]->(b:Person)-[:KNOWS]->(c:Person) return c;").withParameterMap(Map.of("keo", "Keo")).build();
-		List<Person> persons = neo4jHandler.executeRead(template, (record) -> { 
-			return record.get("c").as(Person.class);
-		});
-		return persons.stream().map(Person::name).collect(Collectors.joining(","));
 	}
 }

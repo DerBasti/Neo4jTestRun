@@ -43,7 +43,7 @@ public class CSVImport {
 				
 			}
 		}
-		return fileContent;
+		return fileContent.isBlank() ? "[NO CSV SET]" : fileContent;
 	}
 	
 	@RequestMapping(
